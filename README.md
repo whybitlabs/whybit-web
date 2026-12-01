@@ -108,6 +108,22 @@ then push. to download every reservation as a spreadsheet:
 curl -H "Authorization: Bearer <ADMIN_KEY>" https://whybit.in/api/preorder/export -o preorders.csv
 ```
 
+**get told about every pre-order.** the worker sends a message the moment someone reserves
+(it never holds up or breaks the order). set up one or both:
+
+- **email to harshith@whybit.in** (cloudflare email service, free for a verified address):
+  1. dashboard → compute → email service → email sending → onboard domain → whybit.in.
+     it only adds records on the `cf-bounce` subdomain; your mailbox's mx records stay as they are.
+  2. dashboard → email service → email routing → destination addresses → add
+     harshith@whybit.in, then click the link in the email cloudflare sends.
+  3. in `wrangler.jsonc`, remove the `//` in front of the `send_email` block and push.
+- **telegram message on your phone:** message @BotFather → `/newbot` → copy the token.
+  send your new bot any message, open `https://api.telegram.org/bot<TOKEN>/getUpdates` and
+  copy `"chat":{"id": …}`. then `npx wrangler secret put TELEGRAM_TOKEN` and
+  `npx wrangler secret put TELEGRAM_CHAT_ID`.
+
+if a notification fails, the reason shows in the worker's logs (dashboard → workers → whybit-web → logs).
+
 to try it locally with a throwaway database: add the same `d1_databases` block, then
 `npx wrangler d1 execute whybit-preorders --local --file=worker/schema.sql` and
 `npx wrangler dev` (put `ADMIN_KEY=anything` in `.dev.vars`).

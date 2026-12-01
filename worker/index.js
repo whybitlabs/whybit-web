@@ -38,13 +38,53 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// ---- tell Harshith about every new pre-order ----------------------------------
+// Two ways, use either or both — whichever is set up is used, the other is skipped:
+//   email:    "send_email" binding NOTIFY in wrangler.jsonc (Cloudflare Email Service)
+//   telegram: secrets TELEGRAM_TOKEN + TELEGRAM_CHAT_ID (a message on your phone)
+// If neither is set up, nothing happens. A failed notification never breaks the order.
+const NOTIFY_FROM = 'preorders@whybit.in';
+const NOTIFY_TO = 'harshith@whybit.in';
+
+async function notify(env, f, totals) {
+  const k = KITS[f.kit];
+  const price = typeof k.price === 'number' ? ` · ₹${(k.price * f.qty).toLocaleString('en-IN')}` : '';
+  const subject = `new pre-order: ${k.name} × ${f.qty} — ${f.name} (${f.city})`;
+  const text = [
+    `${k.name} × ${f.qty}${price}`,
+    '',
+    `name:    ${f.name}`,
+    `email:   ${f.email}`,
+    `phone:   ${f.phone}`,
+    `city:    ${f.city} ${f.pincode}`,
+    f.notes ? `notes:   ${f.notes}` : null,
+    '',
+    totals ? `so far: ${totals.orders} pre-orders, ${totals.units} units` : null,
+    'all of them: npx wrangler d1 execute whybit-preorders --remote --command "SELECT * FROM preorders"',
+  ].filter((l) => l !== null).join('\n');
+
+  const jobs = [];
+  if (env.NOTIFY) {
+    jobs.push(env.NOTIFY.send({ from: { email: NOTIFY_FROM, name: 'whybit pre-orders' }, to: NOTIFY_TO, replyTo: f.email, subject, text }));
+  }
+  if (env.TELEGRAM_TOKEN && env.TELEGRAM_CHAT_ID) {
+    jobs.push(fetch(`https://api.telegram.org/bot${env.TELEGRAM_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: subject + '\n\n' + text, disable_web_page_preview: true }),
+    }).then((r) => { if (!r.ok) throw new Error('telegram ' + r.status); }));
+  }
+  const results = await Promise.allSettled(jobs);
+  for (const r of results) if (r.status === 'rejected') console.error('pre-order notification failed:', r.reason && (r.reason.code || r.reason.message || r.reason));
+}
+
 const clean = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 
 async function status(env) {
   return json({ open: !!env.DB, kits: kitList() });
 }
 
-async function reserve(request, env) {
+async function reserve(request, env, ctx) {
   if (!env.DB) return json({ ok: false, error: 'reservations open soon' }, 503);
   let body;
   try { body = await request.json(); } catch { return json({ ok: false, error: 'send the form as json' }, 400); }
@@ -86,6 +126,15 @@ async function reserve(request, env) {
     'INSERT INTO preorders (name,email,phone,city,pincode,kit,qty,notes,status,ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?)'
   ).bind(f.name, f.email, f.phone, f.city, f.pincode, f.kit, f.qty, f.notes, st, ipHash).run();
 
+  // notify in the background — the visitor gets their answer straight away
+  ctx.waitUntil((async () => {
+    let totals = null;
+    try {
+      totals = await env.DB.prepare("SELECT COUNT(*) AS orders, COALESCE(SUM(qty),0) AS units FROM preorders WHERE status != 'cancelled'").first();
+    } catch (e) { /* the count is only a nice-to-have */ }
+    await notify(env, f, totals);
+  })());
+
   return json({ ok: true, status: st });
 }
 
@@ -106,12 +155,12 @@ async function exportCsv(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       try {
         if (url.pathname === '/api/preorder/status' && request.method === 'GET') return await status(env);
-        if (url.pathname === '/api/preorder' && request.method === 'POST') return await reserve(request, env);
+        if (url.pathname === '/api/preorder' && request.method === 'POST') return await reserve(request, env, ctx);
         if (url.pathname === '/api/preorder/export' && request.method === 'GET') return await exportCsv(request, env);
         return json({ error: 'not found' }, 404);
       } catch (e) {

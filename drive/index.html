@@ -200,6 +200,8 @@
             <div class="dv-card">
                 <label class="dv-slider"><span>max speed <b id="spdVal">70%</b></span>
                     <input id="speed" type="range" min="10" max="100" step="5" value="70"></label>
+                <label class="dv-slider"><span>steering <b id="steerVal">50%</b></span>
+                    <input id="steer" type="range" min="20" max="100" step="5" value="50"></label>
                 <div class="dv-row dv-lights">
                     <button id="btnLights" class="dv-btn">lights off</button>
                     <label class="dv-slider"><span>headlights <b id="litVal">66%</b></span>
@@ -354,7 +356,7 @@ async function tick() {
     } else {
       if (document.hidden) { stick.x = 0; stick.y = 0; }
       const k = keyStick();
-      const x = k ? k.x : stick.x, y = k ? k.y : stick.y;
+      const x = shapeSteer(k ? k.x : stick.x), y = k ? k.y : stick.y;
       const buf = new Uint8Array([x & 0xff, y & 0xff, +$('speed').value]);
       await chDrive.writeValueWithoutResponse(buf);
     }
@@ -438,6 +440,19 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
 addEventListener('blur', () => keys.clear());
+// ---------- steering feel ----------
+// The stick's left/right goes through a soft curve: small moves turn gently, the last
+// part of the throw turns hard. "steering" (Setup slider, saved) caps the strongest turn.
+const STEER_DEADZONE = 6;
+function shapeSteer(x) {
+  const a = Math.abs(x);
+  if (a <= STEER_DEADZONE) return 0;
+  const f = (a - STEER_DEADZONE) / (100 - STEER_DEADZONE);   // 0..1
+  const curved = 0.3 * f + 0.7 * f * f * f;                     // expo
+  const out = Math.round(curved * +$('steer').value);
+  return x < 0 ? -out : out;
+}
+
 function keyStick() {
   if (!keys.size) return null;
   return { x: (keys.has('r') ? 100 : 0) - (keys.has('l') ? 100 : 0),
@@ -449,6 +464,7 @@ $('btnConnect').onclick = connect;
 $('btnDisconnect').onclick = () => device && device.gatt && device.gatt.disconnect();
 document.querySelectorAll('#moods button').forEach(b => b.onclick = () => sendCmd(CMD_MOOD, +b.dataset.m));
 $('speed').oninput = e => { $('spdVal').textContent = e.target.value + '%'; save('speed', e.target.value); };
+$('steer').oninput = e => { $('steerVal').textContent = e.target.value + '%'; save('steer', e.target.value); };
 $('trim').oninput = e => { $('trimVal').textContent = e.target.value; sendCmd(CMD_TRIM, +e.target.value); };
 $('btnPair').onclick = () => sendCmd(CMD_PAIR);
 
@@ -495,6 +511,8 @@ function save(k, v) { try { localStorage.setItem('lune.' + k, v); } catch (_) {}
 function load(k) { try { return localStorage.getItem('lune.' + k); } catch (_) { return null; } }
 const sp = load('speed');
 if (sp) { $('speed').value = sp; $('spdVal').textContent = sp + '%'; }
+const st = load('steer');
+if (st) { $('steer').value = st; $('steerVal').textContent = st + '%'; }
 
 supported();
 

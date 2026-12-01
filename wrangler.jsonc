@@ -27,4 +27,16 @@
   ,"d1_databases": [
     { "binding": "DB", "database_name": "whybit-preorders", "database_id": "c758a796-71f2-428a-8f1b-2383e3097d11" }
   ]
+
+  // ---- email me on every new pre-order (one-time setup — see README "pre-orders") ----
+  // 1. dashboard → Compute → Email Service → Email Sending → Onboard Domain → whybit.in
+  //    (adds records on the cf-bounce subdomain only — your existing mailbox MX is untouched)
+  // 2. dashboard → Email Service → Email Routing → Destination Addresses → add
+  //    harshith@whybit.in and click the link in the email Cloudflare sends you
+  // 3. remove the // in front of the block below, then push
+  // Until then pre-orders still work; they just don't email you.
+  //
+  // ,"send_email": [
+  //   { "name": "NOTIFY", "destination_address": "harshith@whybit.in" }
+  // ]
 }

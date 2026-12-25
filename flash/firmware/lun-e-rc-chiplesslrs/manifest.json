@@ -1,6 +1,6 @@
 {
   "name": "Lun-E RC ExpressLRS (experimental)",
-  "version": "2026.12.25-2017",
+  "version": "2026.12.25-2022",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [

@@ -288,6 +288,41 @@
                 </div>
             </section>
 
+            <!-- ============ 01b — EXPERIMENTAL: EXPRESSLRS ============ -->
+            <section class="px-6 md:px-12 py-14 md:py-20 border-t border-line">
+                <div class="text-[10px] tracking-[0.3em] uppercase text-ink-dim mb-4">/ experimental — drive it from an expresslrs radio</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                    <div class="fl-card border border-line bg-bg-soft p-6 md:p-8 flex flex-col" data-slug="lun-e-rc-chiplesslrs" data-state="loading">
+                        <div class="text-[10px] tracking-[0.3em] uppercase text-ink-low mb-2">esp32-c3</div>
+                        <div class="font-display text-2xl text-ink mb-3">Lun-E RC × ExpressLRS</div>
+                        <p class="text-xs text-ink-dim leading-relaxed mb-6">the rover listens to an expresslrs 3.x radio with its own wi-fi chip — no receiver to add. it replaces the normal firmware: the eyes stay and a click of the button still changes them, the bluetooth app, connect and headlights do not work while it is installed.</p>
+                        <div class="flex flex-wrap items-center gap-3 text-[10px] tracking-[0.2em] uppercase mb-8">
+                            <span class="text-ink-low border border-line px-2 py-1">lun-e rc board</span>
+                            <span class="fl-ver text-ink-low border border-line px-2 py-1">checking…</span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="fl-go">
+                                <esp-web-install-button manifest="/flash/firmware/lun-e-rc-chiplesslrs/manifest.json">
+                                    <button slot="activate" class="inline-flex items-center gap-3 px-6 py-3 border border-accent text-accent hover:bg-accent hover:text-white transition-colors duration-300 text-xs tracking-[0.2em] uppercase">flash expresslrs →</button>
+                                    <span slot="unsupported" class="text-xs text-ink-dim">this browser can't flash — use chrome or edge on a computer.</span>
+                                    <span slot="not-allowed" class="text-xs text-ink-dim">flashing needs https (or localhost).</span>
+                                </esp-web-install-button>
+                                <button type="button" id="elrs-open" class="mt-3 inline-flex items-center gap-3 px-6 py-3 border border-ink-low hover:border-accent text-ink hover:text-accent transition-colors duration-300 text-xs tracking-[0.2em] uppercase">set binding phrase →</button>
+                                <button type="button" id="motor-open" class="mt-3 inline-flex items-center gap-3 px-6 py-3 border border-ink-low hover:border-accent text-ink hover:text-accent transition-colors duration-300 text-xs tracking-[0.2em] uppercase">motor setup →</button>
+                            </div>
+                            <p class="fl-missing text-xs text-ink-low leading-relaxed">not published yet.</p>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-px bg-line border border-line self-start">
+                        <div class="rc-feature"><span class="k">01</span><b>set the radio</b><p>expresslrs 3.x on 2.4 ghz, packet rate 250 hz, switch mode wide, model match off, a binding phrase of your own. tested with a radiomaster t8l; 4.x does not work.</p></div>
+                        <div class="rc-feature"><span class="k">02</span><b>flash, tracks off the table</b><p>tick <i>erase device</i> the first time. that clears the rover's number, pairing and motor settings.</p></div>
+                        <div class="rc-feature"><span class="k">03</span><b>tell it your phrase</b><p>close the install window, press <i>set binding phrase</i> and type the phrase from your radio. then press <i>motor setup</i>: run the test and fix whichever track is swapped or runs backward.</p></div>
+                        <div class="rc-feature"><span class="k">04</span><b>drive</b><p>ten seconds after the last command it looks for the radio. centre the right stick for a moment, then drive with it. keep the radio a metre or more away. to go back, flash lun-e rc above with <i>erase device</i> ticked.</p></div>
+                    </div>
+                </div>
+                <p class="text-xs text-ink-low leading-relaxed mt-8 max-w-2xl">built on <a class="underline hover:text-accent" href="https://github.com/misaelzapata/ChiplessLRS" rel="noopener">chiplesslrs</a> and esp-sdr, gpl-3.0. source of this build: <a class="underline hover:text-accent" href="https://github.com/harshith-cmd/lune-chiplesslrs" rel="noopener">lune-chiplesslrs</a>.</p>
+            </section>
+
             <!-- ============ 02 — HOW ============ -->
             <section class="px-6 md:px-12 py-14 md:py-20 border-t border-line">
                 <div class="text-[10px] tracking-[0.3em] uppercase text-ink-dim mb-4">/ 02 — how it goes</div>
@@ -399,6 +434,242 @@
     </div>
 
 
+    <!-- ============ EXPRESSLRS BINDING PHRASE ============ -->
+    <dialog id="elrs-dialog" class="bg-bg-soft text-ink border border-line p-0 w-[min(92vw,28rem)]">
+        <form id="elrs-form" class="p-6 md:p-8" autocomplete="off">
+            <div class="text-[10px] tracking-[0.3em] uppercase text-ink-dim mb-3">/ expresslrs</div>
+            <div class="font-display text-2xl text-ink mb-3">Binding phrase</div>
+            <p class="text-xs text-ink-dim leading-relaxed mb-6">the same phrase as on your radio, letter for letter. it goes over usb to the rover and nowhere else; the rover keeps only the id made from it.</p>
+            <label class="block text-[10px] tracking-[0.2em] uppercase text-ink-low mb-2" for="elrs-phrase">phrase</label>
+            <input id="elrs-phrase" type="text" maxlength="100" spellcheck="false" autocapitalize="off" autocomplete="off" required
+                   class="w-full bg-transparent border border-line focus:border-accent outline-none px-3 py-3 text-sm text-ink mb-4" />
+            <label class="flex items-center gap-2 text-xs text-ink-dim mb-6 cursor-pointer">
+                <input id="elrs-is-uid" type="checkbox" /> this is a uid (12 hex digits), not a phrase
+            </label>
+            <p id="elrs-status" class="text-xs text-ink-dim leading-relaxed min-h-[2.5em] mb-6" aria-live="polite"></p>
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" id="elrs-send" class="inline-flex items-center gap-3 px-6 py-3 border border-accent text-accent hover:bg-accent hover:text-white transition-colors duration-300 text-xs tracking-[0.2em] uppercase">send to rover →</button>
+                <button type="button" id="elrs-close" class="inline-flex items-center gap-3 px-6 py-3 border border-line text-ink-dim hover:text-ink transition-colors duration-300 text-xs tracking-[0.2em] uppercase">close</button>
+            </div>
+        </form>
+    </dialog>
+    <!-- ============ EXPRESSLRS MOTOR SETUP ============ -->
+    <dialog id="motor-dialog" class="bg-bg-soft text-ink border border-line p-0 w-[min(92vw,30rem)]">
+        <div class="p-6 md:p-8">
+            <div class="text-[10px] tracking-[0.3em] uppercase text-ink-dim mb-3">/ expresslrs</div>
+            <div class="font-display text-2xl text-ink mb-3">Motor setup</div>
+            <p class="text-xs text-ink-dim leading-relaxed mb-6">lift the rover so the tracks are off the table. the test runs the <span class="text-ink">left</span> track forward for half a second, then the <span class="text-ink">right</span>. look from behind the rover and fix what you saw.</p>
+            <div id="motor-panel" class="hidden">
+                <button type="button" data-motor="test" class="w-full mb-4 px-6 py-3 border border-accent text-accent hover:bg-accent hover:text-white transition-colors duration-300 text-xs tracking-[0.2em] uppercase">run the test (tracks move)</button>
+                <div class="grid grid-cols-1 gap-px bg-line border border-line mb-4">
+                    <button type="button" data-motor="swap" class="bg-bg-soft px-4 py-3 text-left text-xs text-ink hover:text-accent">the right track moved first <span class="text-ink-low">— swap left and right</span> <b class="float-right" data-state="swap"></b></button>
+                    <button type="button" data-motor="left" class="bg-bg-soft px-4 py-3 text-left text-xs text-ink hover:text-accent">the left track ran backward <span class="text-ink-low">— reverse it</span> <b class="float-right" data-state="left"></b></button>
+                    <button type="button" data-motor="right" class="bg-bg-soft px-4 py-3 text-left text-xs text-ink hover:text-accent">the right track ran backward <span class="text-ink-low">— reverse it</span> <b class="float-right" data-state="right"></b></button>
+                </div>
+                <label class="block text-[10px] tracking-[0.2em] uppercase text-ink-low mb-2" for="motor-speed">top speed <span id="motor-speed-value"></span></label>
+                <input id="motor-speed" type="range" min="20" max="100" step="5" class="w-full mb-6" />
+            </div>
+            <p id="motor-status" class="text-xs text-ink-dim leading-relaxed min-h-[2.5em] mb-6" aria-live="polite"></p>
+            <div class="flex flex-wrap gap-3">
+                <button type="button" id="motor-connect" class="inline-flex items-center gap-3 px-6 py-3 border border-accent text-accent hover:bg-accent hover:text-white transition-colors duration-300 text-xs tracking-[0.2em] uppercase">connect to rover →</button>
+                <button type="button" id="motor-close" class="inline-flex items-center gap-3 px-6 py-3 border border-line text-ink-dim hover:text-ink transition-colors duration-300 text-xs tracking-[0.2em] uppercase">done</button>
+            </div>
+        </div>
+    </dialog>
+    <style>#elrs-dialog::backdrop, #motor-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }</style>
+    <script>
+      // Store the ExpressLRS binding on a rover that runs the ExpressLRS firmware:
+      // one line over Web Serial, "ELRSPHRASE <phrase>" or "ELRSUID <hex>", answered with "OK".
+      (function () {
+        var dialog = document.getElementById('elrs-dialog'), form = document.getElementById('elrs-form');
+        var phrase = document.getElementById('elrs-phrase'), isUid = document.getElementById('elrs-is-uid');
+        var status = document.getElementById('elrs-status'), send = document.getElementById('elrs-send');
+        function say(text) { status.textContent = text; }
+
+        document.getElementById('elrs-open').addEventListener('click', function () {
+          say('serial' in navigator ? '' : "this browser can't talk to the rover — use chrome or edge on a computer.");
+          send.disabled = !('serial' in navigator);
+          dialog.showModal();
+          phrase.focus();
+        });
+        document.getElementById('elrs-close').addEventListener('click', function () { dialog.close(); });
+        dialog.addEventListener('close', function () { phrase.value = ''; });
+
+        // Read lines until one starts with OK or ERR, or the time is up. The rover also
+        // sends a status line every second, which is skipped.
+        async function answer(reader, ms, wanted) {
+          var text = '', decoder = new TextDecoder(), timer = setTimeout(function () { reader.cancel(); }, ms);
+          try {
+            for (;;) {
+              var chunk = await reader.read();
+              if (chunk.done) return null;
+              text += decoder.decode(chunk.value, { stream: true });
+              var lines = text.split('\n');
+              text = lines.pop();
+              for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (line === 'OK' || line.indexOf('ERR') === 0 || (wanted && line.indexOf(wanted) === 0)) return line;
+              }
+            }
+          } finally { clearTimeout(timer); }
+        }
+
+        form.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          var value = phrase.value, command;
+          if (isUid.checked) {
+            value = value.replace(/[\s,:-]/g, '');
+            if (!/^[0-9a-fA-F]{12}$/.test(value)) { say('a uid is 12 hex digits, like 0123456789AB.'); return; }
+            command = 'ELRSUID ' + value;
+          } else {
+            if (!value || /[\r\n]/.test(value)) { say('type the phrase first.'); return; }
+            command = 'ELRSPHRASE ' + value;
+          }
+          var port;
+          send.disabled = true;
+          try {
+            say('pick the rover in the list — usually “usb jtag/serial debug unit”.');
+            port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] });
+            await port.open({ baudRate: 115200 });
+            var writer = port.writable.getWriter(), reader = port.readable.getReader();
+            try {
+              say('sending…');
+              // An empty line first ends anything half typed; the rover ignores it.
+              await writer.write(new TextEncoder().encode('\n' + command + '\n'));
+              var reply = await answer(reader, 3000);
+              if (reply === 'OK') say('stored. the rover starts looking for your radio in ten seconds.');
+              else if (reply) say('the rover answered “' + reply + '”. the phrase was not stored.');
+              else say('no answer. is the expresslrs firmware on this rover? flash it first, then try again.');
+            } finally {
+              try { await reader.cancel(); } catch (e) {}
+              reader.releaseLock();
+              writer.releaseLock();
+            }
+          } catch (error) {
+            if (error && error.name === 'NotFoundError') say('no port picked.');
+            else if (error && (error.name === 'InvalidStateError' || error.name === 'NetworkError')) say("the port is busy. close the install window and any serial monitor, then try again.");
+            else say('could not talk to the rover: ' + (error && error.message ? error.message : error));
+          } finally {
+            if (port) { try { await port.close(); } catch (e) {} }
+            send.disabled = false;
+          }
+        });
+
+        // ---- Motor setup: MOTOR?, MOTOR TEST, MOTOR SWAP/LEFT/RIGHT <0|1>, MOTOR SPEED <20-100>.
+        // The port stays open while the window is. Settings are stored on the rover as they change.
+        var mDialog = document.getElementById('motor-dialog'), mPanel = document.getElementById('motor-panel');
+        var mStatus = document.getElementById('motor-status'), mConnect = document.getElementById('motor-connect');
+        var mSpeed = document.getElementById('motor-speed'), mSpeedValue = document.getElementById('motor-speed-value');
+        var mPort = null, mBusy = false, motor = { swap: 0, left: 0, right: 0, speed: 60 };
+        function mSay(text) { mStatus.textContent = text; }
+        function mShow() {
+          ['swap', 'left', 'right'].forEach(function (k) {
+            mDialog.querySelector('[data-state="' + k + '"]').textContent = motor[k] ? (k === 'swap' ? 'swapped' : 'reversed') : '';
+          });
+          mSpeed.value = motor.speed;
+          mSpeedValue.textContent = motor.speed + '%';
+        }
+        // One command, one answer: OK, ERR..., or a line that starts with `wanted`.
+        async function mAsk(command, wanted, ms) {
+          var writer = mPort.writable.getWriter(), reader = mPort.readable.getReader();
+          try {
+            await writer.write(new TextEncoder().encode('\n' + command + '\n'));
+            return await answer(reader, ms || 3000, wanted);
+          } finally {
+            try { await reader.cancel(); } catch (e) {}
+            reader.releaseLock();
+            writer.releaseLock();
+          }
+        }
+        async function mRead() {
+          var line = await mAsk('MOTOR?', 'MOTOR ');
+          var f = line && line.indexOf('MOTOR ') === 0 ? line.split(' ') : null;
+          if (!f || f.length !== 5) return false;
+          motor = { swap: +f[1], left: +f[2], right: +f[3], speed: +f[4] };
+          mShow();
+          return true;
+        }
+        async function mClosePort() {
+          if (mPort) { try { await mPort.close(); } catch (e) {} }
+          mPort = null;
+          mPanel.classList.add('hidden');
+          mConnect.classList.remove('hidden');
+        }
+        // Run one step with the buttons locked; any failure is shown, not thrown.
+        async function mDo(step) {
+          if (mBusy || !mPort) return;
+          mBusy = true;
+          try { await step(); }
+          catch (error) { mSay('lost the rover: ' + (error && error.message ? error.message : error)); await mClosePort(); }
+          finally { mBusy = false; }
+        }
+        async function mSet(what, value) {
+          var reply = await mAsk('MOTOR ' + what + ' ' + value);
+          if (reply !== 'OK') { mSay('the rover answered “' + (reply || 'nothing') + '”.'); return false; }
+          return true;
+        }
+
+        document.getElementById('motor-open').addEventListener('click', function () {
+          mSay('serial' in navigator ? '' : "this browser can't talk to the rover — use chrome or edge on a computer.");
+          mConnect.disabled = !('serial' in navigator);
+          mDialog.showModal();
+        });
+        document.getElementById('motor-close').addEventListener('click', function () { mDialog.close(); });
+        mDialog.addEventListener('close', function () { mClosePort(); });
+
+        mConnect.addEventListener('click', async function () {
+          if (mBusy) return;
+          mBusy = true;
+          try {
+            mSay('pick the rover in the list — usually “usb jtag/serial debug unit”.');
+            mPort = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] });
+            await mPort.open({ baudRate: 115200 });
+            if (await mRead()) {
+              mPanel.classList.remove('hidden');
+              mConnect.classList.add('hidden');
+              mSay('connected. the rover does not listen to the radio while this window is in use.');
+            } else {
+              mSay('no answer. is the expresslrs firmware on this rover? flash it first, then try again.');
+              await mClosePort();
+            }
+          } catch (error) {
+            if (error && error.name === 'NotFoundError') mSay('no port picked.');
+            else if (error && (error.name === 'InvalidStateError' || error.name === 'NetworkError')) mSay('the port is busy. close the install window and any serial monitor, then try again.');
+            else mSay('could not talk to the rover: ' + (error && error.message ? error.message : error));
+            await mClosePort();
+          } finally { mBusy = false; }
+        });
+
+        mPanel.addEventListener('click', function (event) {
+          var button = event.target.closest('[data-motor]');
+          if (!button) return;
+          var what = button.dataset.motor;
+          mDo(async function () {
+            if (what === 'test') {
+              mSay('left track… then right track…');
+              var reply = await mAsk('MOTOR TEST', null, 6000);
+              mSay(reply === 'OK' ? 'left ran first, then right — both forward? then you are done.' : 'the rover answered “' + (reply || 'nothing') + '”.');
+            } else if (what === 'swap') {
+              // The reversed motor stays the same motor: its flag moves to the other side.
+              if (await mSet('SWAP', motor.swap ? 0 : 1) && await mSet('LEFT', motor.right) && await mSet('RIGHT', motor.left)) mSay('swapped and stored. run the test again.');
+              await mRead();
+            } else {
+              var key = what === 'left' ? 'LEFT' : 'RIGHT';
+              if (await mSet(key, motor[what] ? 0 : 1)) mSay(what + ' track reversed and stored. run the test again.');
+              await mRead();
+            }
+          });
+        });
+        mSpeed.addEventListener('input', function () { mSpeedValue.textContent = mSpeed.value + '%'; });
+        mSpeed.addEventListener('change', function () {
+          var value = mSpeed.value;
+          mDo(async function () {
+            if (await mSet('SPEED', value)) mSay('top speed ' + value + '% stored.');
+            await mRead();
+          });
+        });
+      })();
+    </script>
     <script>
       // Show which firmware version is published for each board; hide the button
       // if that board hasn't been published yet (tools/publish-firmware.sh).

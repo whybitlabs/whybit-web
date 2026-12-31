@@ -170,6 +170,7 @@
                 <div><b>what this is</b>a lun-e rc board on two wheels with an mpu6050 added to the oled header. this page tunes it and drives it over bluetooth — no cable to tip it over.</div>
                 <div><b>firmware first</b>it needs the lun-e balance firmware. flash it over usb-c from the flash page, then come back here.</div>
                 <div><b>browsers</b>chrome or edge on android, windows, mac or chromeos. on linux chrome wants a flag; on iphone use the free bluefy browser.</div>
+                <div><b>the button</b>a short press arms it, or disarms it at once. hold it for a second and a half and it goes to sleep — screen, motors and radio off. one press wakes it.</div>
                 <div><b>mind your fingers</b>anyone in range can connect — there is no pairing. if the link drops it keeps balancing: the button on the board disarms it, and it cuts the motors by itself past 40°.</div>
             </div>
             <div class="bl-links">
@@ -246,6 +247,7 @@
                     <button class="bl-btn" data-cmd="timing">loop timing</button>
                     <button class="bl-btn" data-cmd="status">status</button>
                     <button class="bl-btn" data-cmd="gains">reload gains</button>
+                    <button class="bl-btn" data-cmd="sleep">sleep</button>
                 </div>
                 <pre id="log" aria-live="polite"></pre>
                 <div class="bl-row">
@@ -345,7 +347,7 @@ async function connect() {
 
 function onLost() {
   show(false);
-  $('connectMsg').innerHTML = '<span class="bl-err">connection lost.</span> if it is still balancing, the button on the board stops it. press connect to get back.';
+  $('connectMsg').innerHTML = '<span class="bl-err">connection lost.</span> if it is still balancing, the button on the board stops it. if you put it to sleep, press its button to wake it. then press connect.';
 }
 
 // Writes go out one after another, in pieces small enough for any connection.

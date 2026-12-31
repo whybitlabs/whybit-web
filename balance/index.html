@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+
+    <title>balance — tune and drive a two-wheeled lun-e · whybit.</title>
+    <meta name="description" content="tune and drive a self-balancing lun-e over bluetooth: live plot, every gain, arm and disarm, arrow keys — right in the browser." />
+    <meta name="author" content="harshith aradhya · whybit" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://whybit.in/balance/" />
+
+    <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="whybit." />
+    <meta property="og:title" content="tune a self-balancing lun-e from the browser" />
+    <meta property="og:description" content="live plot, gains and driving over bluetooth for the experimental lun-e balance firmware." />
+    <meta property="og:url" content="https://whybit.in/balance/" />
+    <meta property="og:image" content="/images/lun-e-rc/lun-e-rc-og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/images/lun-e-rc/lun-e-rc-og.jpg" />
+
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('whybit-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.setAttribute('data-theme', stored || (prefersDark ? 'dark' : 'light'));
+        } catch (e) {}
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+
+    <style>
+      /* Page-local styles. Tokens (--bg, --ink, --accent, --line …) come from /styles.css. */
+      *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; color: var(--ink); font-family: "JetBrains Mono", ui-monospace, monospace;
+             -webkit-font-smoothing: antialiased; }
+      [hidden] { display: none !important; }
+      .bl { min-height: 100svh; display: flex; flex-direction: column; }
+      .bl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px; }
+      .bl-logo { color: var(--ink); text-decoration: none; font-size: 20px; letter-spacing: -0.06em; line-height: 1; }
+      .bl-top-r { display: flex; align-items: center; gap: 12px; }
+      .bl-kicker { font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--ink-dim); }
+      .bl-chip { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-low);
+                 border: 1px solid var(--line); padding: 5px 10px; white-space: nowrap; }
+      .bl-chip.on { color: var(--accent); border-color: var(--accent); }
+      .theme-toggle { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line);
+                      background: none; color: var(--ink-dim); display: flex; align-items: center;
+                      justify-content: center; cursor: pointer; padding: 0; }
+      .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+      .bl-main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 640px;
+                 margin: 0 auto; padding: 0 16px max(24px, env(safe-area-inset-bottom)); gap: 14px; }
+
+      .bl-btn { font: inherit; font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+                color: var(--ink); background: var(--bg-soft); border: 1px solid var(--line);
+                padding: 13px 14px; cursor: pointer; touch-action: manipulation; transition: border-color .2s, color .2s; }
+      .bl-btn:hover { border-color: var(--accent); color: var(--accent); }
+      .bl-btn:active { transform: scale(.98); }
+      .bl-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .bl-btn.primary:hover { background: var(--accent-deep); color: #fff; }
+      .bl-btn:disabled { opacity: .4; pointer-events: none; }
+
+      /* connect screen */
+      #connectView { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 24px 0 40px; }
+      #connectView h1 { font-weight: 400; font-size: clamp(40px, 12vw, 64px); letter-spacing: -0.06em; line-height: 1; margin: 0; }
+      #connectView h1 em { color: var(--accent); }
+      #connectView p { margin: 0; color: var(--ink-dim); font-size: 13px; line-height: 1.6; max-width: 46ch; }
+      .bl-eyes { display: flex; gap: 14px; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; width: max-content; }
+      .bl-eyes i { width: 46px; height: 46px; border-radius: 12px; background: var(--ink); animation: blink 5s infinite; }
+      @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+      @keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+      .bl-err { color: var(--accent); }
+      .bl-notes { display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); }
+      .bl-notes div { background: var(--bg-soft); padding: 14px 16px; font-size: 12px; color: var(--ink-dim); line-height: 1.55; }
+      .bl-notes b { display: block; color: var(--ink); font-weight: 500; font-size: 10px; letter-spacing: .25em;
+                    text-transform: uppercase; margin-bottom: 4px; }
+      .bl-links { display: flex; flex-wrap: wrap; gap: 20px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
+      .bl-links a { color: var(--ink-dim); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+      .bl-links a:hover { color: var(--accent); border-color: var(--accent); }
+
+      /* tuning screen */
+      #tuneView { flex: 1; display: none; flex-direction: column; gap: 14px; }
+      .bl-status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+      .bl-status div { background: var(--bg-soft); padding: 10px 12px; font-size: 9px; letter-spacing: .25em;
+                       text-transform: uppercase; color: var(--ink-low); }
+      .bl-status b { display: block; margin-top: 4px; color: var(--ink); font-size: 13px; letter-spacing: 0;
+                     text-transform: none; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .bl-status b.go { color: var(--accent); }
+      .bl-arm { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+      .bl-arm .bl-btn { padding: 20px 10px; font-size: 13px; }
+      .bl-card { border: 1px solid var(--line); background: var(--bg-soft); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+      .bl-card > h2, details.bl-card summary { margin: 0; font-weight: 400; font-size: 10px; letter-spacing: .25em;
+                                               text-transform: uppercase; color: var(--ink-dim); }
+      details.bl-card summary { cursor: pointer; }
+      details.bl-card[open] summary { margin-bottom: 4px; }
+      canvas { width: 100%; height: 200px; display: block; background: var(--bg); border: 1px solid var(--line); }
+      .bl-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-dim); }
+      .bl-legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: middle; }
+      .bl-legend .k-pitch { border-color: var(--accent); }
+      .bl-legend .k-out { border-color: var(--ink); }
+      .bl-legend .k-lean { border-color: var(--ink-dim); border-top-style: dashed; }
+
+      .bl-drive { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+      .bl-pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); gap: 6px; }
+      .bl-pad .bl-btn { padding: 0; font-size: 18px; letter-spacing: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+      .bl-pad .bl-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .bl-sliders { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 12px; }
+      .bl-slider { display: flex; flex-direction: column; gap: 8px; font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--ink-dim); }
+      .bl-slider span { display: flex; justify-content: space-between; }
+      .bl-slider b { color: var(--ink); font-weight: 500; letter-spacing: 0; }
+      input[type=range] { width: 100%; accent-color: var(--accent); }
+
+      .bl-gain { display: grid; grid-template-columns: 64px 40px minmax(80px, 110px) 40px 1fr; gap: 6px; align-items: center; }
+      .bl-gain label { font-size: 12px; color: var(--ink); }
+      .bl-gain .bl-btn { padding: 9px 0; font-size: 14px; letter-spacing: 0; }
+      .bl-gain small { font-size: 10px; color: var(--ink-low); line-height: 1.4; }
+      .bl-input { font: inherit; font-size: 13px; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+                  padding: 9px 8px; min-width: 0; width: 100%; font-variant-numeric: tabular-nums; }
+      .bl-gain .bl-input { text-align: right; }
+      .bl-input:focus { outline: none; border-color: var(--accent); }
+      .bl-input.pending { border-color: var(--accent); border-style: dashed; }
+      .bl-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .bl-row > .bl-btn { flex: 1 1 auto; }
+      #log { height: 150px; overflow: auto; background: var(--bg); border: 1px solid var(--line); padding: 10px;
+             font-size: 11px; line-height: 1.5; white-space: pre-wrap; color: var(--ink-dim); margin: 0; }
+      .bl-hint { font-size: 11px; color: var(--ink-low); line-height: 1.55; margin: 0; }
+      @media (max-width: 520px) { .bl-gain { grid-template-columns: 56px 40px 1fr 40px; } .bl-gain small { grid-column: 1 / -1; } }
+      @media (prefers-reduced-motion: reduce) { .bl-eyes, .bl-eyes i { animation: none; } }
+    </style>
+</head>
+
+<body>
+<div class="bl">
+    <header class="bl-top">
+        <a href="/" class="bl-logo" aria-label="whybit — home"><span>whybit</span><span class="logo-dot"></span></a>
+        <div class="bl-top-r">
+            <span id="chip" class="bl-chip">offline</span>
+            <button type="button" id="theme-toggle" class="theme-toggle">
+                <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
+                <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="bl-main">
+        <!-- ============ CONNECT ============ -->
+        <section id="connectView">
+            <div class="bl-kicker">/ balance — experimental, two wheels</div>
+            <div class="bl-eyes" aria-hidden="true"><i></i><i></i></div>
+            <h1>make it <em>stand.</em></h1>
+            <p id="connectMsg">switch the robot on, press connect and pick “lun-e balance” from the list.</p>
+            <button id="btnConnect" class="bl-btn primary">connect to lun-e balance</button>
+
+            <div class="bl-notes">
+                <div><b>what this is</b>a lun-e rc board on two wheels with an mpu6050 added to the oled header. this page tunes it and drives it over bluetooth — no cable to tip it over.</div>
+                <div><b>firmware first</b>it needs the lun-e balance firmware. flash it over usb-c from the flash page, then come back here.</div>
+                <div><b>browsers</b>chrome or edge on android, windows, mac or chromeos. on linux chrome wants a flag; on iphone use the free bluefy browser.</div>
+                <div><b>mind your fingers</b>anyone in range can connect — there is no pairing. if the link drops it keeps balancing: the button on the board disarms it, and it cuts the motors by itself past 40°.</div>
+            </div>
+            <div class="bl-links">
+                <a href="/flash/#balance">flash the firmware →</a>
+                <a href="/downloads/lun-e-balance/lun-e-balance-firmware.zip" download>firmware source .zip ↓</a>
+                <a href="/lun-e/pcb/">the board →</a>
+            </div>
+        </section>
+
+        <!-- ============ TUNE + DRIVE ============ -->
+        <section id="tuneView">
+            <div class="bl-status">
+                <div>state<b id="stState">—</b></div>
+                <div>pitch<b id="stPitch">—</b></div>
+                <div>motors<b id="stOut">—</b></div>
+            </div>
+
+            <div class="bl-arm">
+                <button id="btnArm" class="bl-btn">arm</button>
+                <button id="btnDisarm" class="bl-btn primary">disarm · space</button>
+            </div>
+            <p class="bl-hint">arm, then hold it upright and still for a moment — it starts by itself. it restarts the same way after a fall.</p>
+
+            <div class="bl-card">
+                <canvas id="plot"></canvas>
+                <div class="bl-legend">
+                    <span><i class="k-pitch"></i>pitch °</span>
+                    <span><i class="k-out"></i>motors, full height = ±100 %</span>
+                    <span><i class="k-lean"></i>lean asked °</span>
+                </div>
+            </div>
+
+            <div class="bl-card">
+                <h2>drive — arrow keys or w a s d, while balancing</h2>
+                <div class="bl-drive">
+                    <div class="bl-pad">
+                        <span></span><button class="bl-btn" data-key="up" aria-label="forward">▲</button><span></span>
+                        <button class="bl-btn" data-key="left" aria-label="left">◀</button>
+                        <button class="bl-btn" data-key="down" aria-label="back">▼</button>
+                        <button class="bl-btn" data-key="right" aria-label="right">▶</button>
+                    </div>
+                    <div class="bl-sliders">
+                        <label class="bl-slider"><span>lean <b id="fwdVal"></b></span>
+                            <input id="fwdGain" type="range" min="0.1" max="1" step="0.05" value="0.4"></label>
+                        <label class="bl-slider"><span>turn <b id="turnVal"></b></span>
+                            <input id="turnGain" type="range" min="0.02" max="0.5" step="0.02" value="0.12"></label>
+                    </div>
+                </div>
+                <p class="bl-hint">it stops driving the moment you let go, close the tab or lose the link. <i>kv</i> below sets the top speed: at 0 it keeps speeding up until it falls.</p>
+            </div>
+
+            <details class="bl-card" open>
+                <summary>gains — applied at once, saved when the motors are off</summary>
+                <div id="gains"><p class="bl-hint">loading…</p></div>
+            </details>
+
+            <details class="bl-card">
+                <summary>how to tune it</summary>
+                <p class="bl-hint">1 · arm, hold it lightly and tip it forward: the wheels must drive forward, under the lean.<br>
+                    2 · raise <i>kp</i> until it pushes back firmly and starts to shake, then take a third off.<br>
+                    3 · raise <i>kd</i> until the shaking calms. a harsh buzz means too much.<br>
+                    4 · vibrating just as it settles: lower <i>db</i>. slow wobble around upright: raise it.<br>
+                    5 · runs off one way: nudge <i>trim</i> that way, or hold it balanced and press <i>trim = this angle</i>.<br>
+                    6 · raise <i>kv</i> so it stops running away, and <i>ki</i> last to remove a steady lean.<br>
+                    tune on a half-charged cell: there is no battery sensing, so everything gets softer as it drains.</p>
+            </details>
+
+            <details class="bl-card">
+                <summary>tools + console</summary>
+                <div class="bl-row">
+                    <button class="bl-btn" data-cmd="trim here">trim = this angle</button>
+                    <button class="bl-btn" data-cmd="cal">recalibrate gyro</button>
+                    <button class="bl-btn" data-cmd="flip">flip display</button>
+                    <button class="bl-btn" data-cmd="timing">loop timing</button>
+                    <button class="bl-btn" data-cmd="status">status</button>
+                    <button class="bl-btn" data-cmd="gains">reload gains</button>
+                </div>
+                <pre id="log" aria-live="polite"></pre>
+                <div class="bl-row">
+                    <input id="cmd" class="bl-input" style="flex:1" placeholder="any command — try help" autocapitalize="off" autocomplete="off" spellcheck="false">
+                    <button id="btnSend" class="bl-btn" style="flex:0 0 auto">send</button>
+                </div>
+            </details>
+
+            <div class="bl-row">
+                <button id="btnDisconnect" class="bl-btn">disconnect</button>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+// Lun-E Balance speaks plain text lines over the Nordic UART service: the same
+// commands as its USB serial port. Type `help` in the console below to see them.
+const SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // page -> robot
+const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // robot -> page
+const STREAM_HZ = 25, WINDOW_S = 10;
+// How much one press of − or + changes each value.
+const STEP = { kp: 0.005, ki: 0.05, kd: 0.00025, kv: 0.5, vtau: 0.01, maxlean: 0.5, db: 0.005, maxout: 0.05, trim: 0.1, tau: 0.05 };
+const STATES = ['disarmed', 'hold it upright', 'balancing'];
+
+const $ = id => document.getElementById(id);
+let device = null, rxChar = null, partial = '', sending = Promise.resolve();
+const samples = [];              // {pitch, out, lean, mode}
+const inputs = {};               // gain name -> input element
+
+// ---------- connection ----------
+// Explain *why* Web Bluetooth is missing, so the fix is obvious.
+function whyNoBluetooth() {
+  const ua = navigator.userAgent;
+  if (!window.isSecureContext)
+    return ['this address isn’t secure, so the browser hides bluetooth.', 'open https://whybit.in/balance/ (or http://localhost) instead of a plain http:// or lan address.'];
+  if (/iPhone|iPad|iPod/.test(ua))
+    return ['iphone browsers can’t talk bluetooth.', 'open this page in the free bluefy browser.'];
+  if (/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/.test(ua))
+    return ['this is an in-app browser.', 'open the page in chrome instead (⋮ → open in chrome).'];
+  if (navigator.brave)
+    return ['brave switches web bluetooth off.', 'turn on brave://flags/#brave-web-bluetooth-api and relaunch, or use chrome.'];
+  if (/Firefox\//.test(ua))
+    return ['firefox doesn’t support web bluetooth.', 'use chrome or edge.'];
+  if (/Linux/.test(ua) && !/Android|CrOS/.test(ua))
+    return ['chrome on linux keeps web bluetooth behind a flag.',
+            'paste chrome://flags/#enable-experimental-web-platform-features in the address bar, set it to enabled, relaunch chrome and make sure bluetooth is on.'];
+  return ['this browser has no web bluetooth.', 'use chrome or edge on android, windows, mac or chromeos — on iphone, bluefy.'];
+}
+
+function supported() {
+  if (navigator.bluetooth) return true;
+  const [what, fix] = whyNoBluetooth();
+  $('connectMsg').innerHTML = `<span class="bl-err">${what}</span> ${fix}`;
+  $('btnConnect').disabled = true;
+  return false;
+}
+
+function log(text) {
+  const el = $('log');
+  el.textContent += text + '\n';
+  if (el.textContent.length > 20000) el.textContent = el.textContent.slice(-15000);
+  el.scrollTop = el.scrollHeight;
+}
+
+function show(connected) {
+  $('connectView').style.display = connected ? 'none' : 'flex';
+  $('tuneView').style.display = connected ? 'flex' : 'none';
+  $('chip').textContent = connected ? (device && device.name || 'connected') : 'offline';
+  $('chip').classList.toggle('on', connected);
+  if (!connected) { rxChar = null; samples.length = 0; [...held].forEach(k => setHeld(k, false)); }
+}
+
+async function connect() {
+  if (!supported()) return;
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+  } catch (e) { return; }                        // the chooser was closed
+  $('connectMsg').textContent = 'connecting…';
+  try {
+    device.addEventListener('gattserverdisconnected', onLost);
+    const service = await (await device.gatt.connect()).getPrimaryService(SERVICE);
+    const tx = await service.getCharacteristic(TX);
+    tx.addEventListener('characteristicvaluechanged', e => receive(new TextDecoder().decode(e.target.value)));
+    await tx.startNotifications();
+    rxChar = await service.getCharacteristic(RX);
+    partial = '';
+    sending = Promise.resolve();
+    show(true);
+    send('gains');
+    send('stream ' + STREAM_HZ);
+  } catch (e) {
+    $('connectMsg').innerHTML = `<span class="bl-err">could not connect.</span> ${e.message} — switch the robot off and on, then try again.`;
+  }
+}
+
+function onLost() {
+  show(false);
+  $('connectMsg').innerHTML = '<span class="bl-err">connection lost.</span> if it is still balancing, the button on the board stops it. press connect to get back.';
+}
+
+// Writes go out one after another, in pieces small enough for any connection.
+function send(cmd) {
+  if (!rxChar) return;
+  const bytes = new TextEncoder().encode(cmd + '\n');
+  sending = sending.then(async () => {
+    for (let i = 0; i < bytes.length; i += 20) await rxChar.writeValueWithResponse(bytes.slice(i, i + 20));
+  }).catch(e => log('send failed: ' + e.message));
+}
+
+// ---------- what the robot says ----------
+function receive(text) {
+  const lines = (partial + text).split('\n');
+  partial = lines.pop();
+  for (const raw of lines) {
+    const line = raw.replace(/\r$/, '');
+    if (line.startsWith('pitch:')) { onSample(line); continue; }
+    const gain = line.match(/^\s+(\w+)\s+(\S+)\s+(\S+)\.\.(\S+)\s+(.*)$/);   // one line of `gains`
+    if (gain) { showGain(gain[1], +gain[2], +gain[3], +gain[4], gain[5]); continue; }
+    const set = line.match(/^(\w+) = (\S+)$/);                               // reply to `<name> <value>`
+    if (set && inputs[set[1]]) { inputs[set[1]].value = set[2]; inputs[set[1]].classList.remove('pending'); }
+    if (line) log(line);
+  }
+}
+
+function onSample(line) {
+  const v = {};
+  for (const part of line.split(',')) { const [k, x] = part.split(':'); v[k] = +x; }
+  if (![v.pitch, v.out, v.lean].every(Number.isFinite)) return;
+  samples.push(v);
+  while (samples.length > STREAM_HZ * WINDOW_S) samples.shift();
+  $('stPitch').textContent = v.pitch.toFixed(1) + '°';
+  $('stOut').textContent = v.out.toFixed(0) + ' %';
+  $('stState').textContent = STATES[v.mode] ?? '?';
+  $('stState').classList.toggle('go', v.mode === 2);
+}
+
+function showGain(name, value, lo, hi, what) {
+  if (!inputs[name]) {
+    if (!Object.keys(inputs).length) $('gains').textContent = '';
+    const row = document.createElement('div');
+    row.className = 'bl-gain';
+    row.innerHTML = '<label></label><button class="bl-btn" aria-label="less">−</button>' +
+                    '<input class="bl-input" type="number" step="any" inputmode="decimal">' +
+                    '<button class="bl-btn" aria-label="more">+</button><small></small>';
+    const [minus, plus] = row.querySelectorAll('button'), input = row.querySelector('input');
+    row.querySelector('label').textContent = name;
+    row.querySelector('small').textContent = `${what} · ${lo}…${hi}`;
+    row.style.marginTop = '6px';
+    const step = STEP[name] ?? (hi - lo) / 100;
+    const apply = x => {
+      if (!Number.isFinite(x)) return;
+      x = Math.min(hi, Math.max(lo, x));
+      input.value = +x.toPrecision(6);
+      input.classList.add('pending');            // dashed until the robot confirms
+      send(`${name} ${input.value}`);
+    };
+    minus.onclick = () => apply(+input.value - step);
+    plus.onclick = () => apply(+input.value + step);
+    input.onchange = () => apply(parseFloat(input.value));
+    $('gains').append(row);
+    inputs[name] = input;
+  }
+  inputs[name].value = value;
+  inputs[name].classList.remove('pending');
+}
+
+// ---------- plot ----------
+let colours = null;
+function readColours() {
+  const css = getComputedStyle(document.documentElement);
+  colours = Object.fromEntries(['--line', '--ink', '--ink-dim', '--ink-low', '--accent'].map(k => [k, css.getPropertyValue(k).trim()]));
+}
+new MutationObserver(readColours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+function draw() {
+  requestAnimationFrame(draw);
+  const c = $('plot');
+  if (!c.clientWidth) return;                    // hidden
+  if (!colours) readColours();
+  const dpr = devicePixelRatio || 1, w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  // The pitch scale grows to fit what is on screen, never below ±10°.
+  const span = Math.max(10, ...samples.map(s => Math.abs(s.pitch)), ...samples.map(s => Math.abs(s.lean))) * 1.1;
+  g.strokeStyle = colours['--line']; g.fillStyle = colours['--ink-low']; g.lineWidth = 1; g.setLineDash([]);
+  g.font = `${10 * dpr}px "JetBrains Mono", monospace`;
+  for (const f of [-1, -0.5, 0, 0.5, 1]) {
+    const y = Math.round(h / 2 - f * h / 2 * 0.92) + 0.5;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    g.fillText((f * span).toFixed(0) + '°', 4 * dpr, y - 3 * dpr);
+  }
+  const n = STREAM_HZ * WINDOW_S;
+  const line = (key, scale, colour, width, dash) => {
+    g.strokeStyle = colour; g.lineWidth = width * dpr; g.setLineDash(dash.map(d => d * dpr)); g.beginPath();
+    samples.forEach((s, i) => {
+      const x = (n - samples.length + i) / (n - 1) * w, y = h / 2 - s[key] / scale * h / 2 * 0.92;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    });
+    g.stroke();
+  };
+  line('lean', span, colours['--ink-dim'], 1.25, [4, 3]);
+  line('out', 100, colours['--ink'], 1.25, []);
+  line('pitch', span, colours['--accent'], 2, []);
+}
+
+// ---------- driving ----------
+// The robot forgets a drive command after 0.3 s, so it is repeated while a key
+// is held, and a lost connection or a closed tab stops it by itself.
+const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const held = new Set();
+let driving = false, driveBusy = false;
+const typing = e => ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && e.target.type !== 'range';
+function setHeld(key, on) {
+  on ? held.add(key) : held.delete(key);
+  document.querySelector(`[data-key=${key}]`).classList.toggle('on', on);
+}
+function driveTick() {
+  if (!rxChar || driveBusy || (!held.size && !driving)) return;
+  const f = (held.has('up') - held.has('down')) * $('fwdGain').value;
+  const t = (held.has('right') - held.has('left')) * $('turnGain').value;
+  driving = held.size > 0;                       // one last all-zero command after release
+  driveBusy = true;                              // never queue commands behind a slow link
+  send(`drive ${f.toFixed(2)} ${t.toFixed(2)}`);
+  sending = sending.then(() => { driveBusy = false; });
+}
+setInterval(driveTick, 100);
+addEventListener('keydown', e => {
+  if (!rxChar || typing(e)) return;
+  if (e.code === 'Space') { e.preventDefault(); send('disarm'); }
+  else if (KEYS[e.code]) { e.preventDefault(); setHeld(KEYS[e.code], true); driveTick(); }
+});
+addEventListener('keyup', e => {
+  if (KEYS[e.code]) setHeld(KEYS[e.code], false);
+  // A clicked button keeps keyboard focus, and space would press it again
+  // (re-arming right after a disarm). Stop that.
+  if (e.code === 'Space' && !typing(e)) e.preventDefault();
+});
+addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+addEventListener('blur', () => [...held].forEach(k => setHeld(k, false)));
+document.querySelectorAll('[data-key]').forEach(b => {
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); setHeld(b.dataset.key, true); driveTick(); };
+  b.onpointerup = b.onpointercancel = () => setHeld(b.dataset.key, false);
+  b.oncontextmenu = e => e.preventDefault();     // a long press on a phone
+});
+for (const [slider, out] of [['fwdGain', 'fwdVal'], ['turnGain', 'turnVal']]) {
+  const showValue = () => $(out).textContent = Math.round($(slider).value * 100) + '%';
+  $(slider).oninput = showValue;
+  showValue();
+}
+
+// ---------- buttons ----------
+$('btnConnect').onclick = connect;
+$('btnDisconnect').onclick = () => device && device.gatt.connected && device.gatt.disconnect();
+$('btnArm').onclick = () => send('arm');
+$('btnDisarm').onclick = () => send('disarm');
+document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => send(b.dataset.cmd));
+const sendTyped = () => { const v = $('cmd').value.trim(); if (v) { send(v); $('cmd').value = ''; } };
+$('btnSend').onclick = sendTyped;
+$('cmd').onkeydown = e => { if (e.key === 'Enter') sendTyped(); };
+supported();
+draw();
+</script>
+<script src="/script.js"></script>
+</body>
+
+</html>

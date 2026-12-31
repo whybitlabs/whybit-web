@@ -27,12 +27,16 @@ lun-e/index.html    →  whybit.in/lun-e     (lun-e rc — the current build)
 lun-e/pcb/          →  whybit.in/lun-e/pcb  (the board: specs, bom, pinout, board files)
 lun-e/evolution/    →  whybit.in/lun-e/evolution  (every version, v1 → now)
 connect/            →  whybit.in/connect   (connect — the controller for lun-e)
+flash/              →  whybit.in/flash     (web flasher; one folder per firmware in flash/firmware/)
+drive/              →  whybit.in/drive     (phone controller for lun-e rc over bluetooth)
+balance/            →  whybit.in/balance   (tune + drive the experimental two-wheeled lun-e balance firmware)
 preorder/           →  whybit.in/preorder  (pre-order: lun-e rc, + connect add-on)
 about/index.html    →  whybit.in/about
 contact/index.html  →  whybit.in/contact
 images/             →  local media (images/lun-e-rc/, images/connect/ = renders)
 models/             →  3d models (lun-e-rc.glb / connect.glb viewers, lun-e-explode.glb / connect-explode.glb home scroll sections, lun-e.glb v1)
 downloads/lun-e-rc/ →  gerbers, board step, bom, printable stls
+downloads/lun-e-balance/ →  platformio source of the lun-e balance firmware
 downloads/connect/  →  printable stls for the controller
 styles.css          →  everything tailwind can't do elegantly
 script.js           →  theme toggle, starfield, cursor glow, scroll blur

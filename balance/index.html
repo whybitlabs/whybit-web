@@ -115,10 +115,19 @@
       .bl-legend .k-out { border-color: var(--ink); }
       .bl-legend .k-lean { border-color: var(--ink-dim); border-top-style: dashed; }
 
-      .bl-drive { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
-      .bl-pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 56px); gap: 6px; }
-      .bl-pad .bl-btn { padding: 0; font-size: 18px; letter-spacing: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
-      .bl-pad .bl-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .bl-drive { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; justify-content: center;
+                  user-select: none; -webkit-user-select: none; }
+      #pad { flex: 0 0 auto; width: min(62vw, 230px); aspect-ratio: 1; border-radius: 50%; position: relative; touch-action: none;
+             border: 1px solid var(--line); background:
+               radial-gradient(circle, var(--bg-soft) 0 56%, transparent 57%),
+               radial-gradient(var(--dot) 1px, transparent 1.2px) 0 0 / 12px 12px, var(--bg); }
+      #pad::before, #pad::after { content: ""; position: absolute; background: var(--line); }
+      #pad::before { left: 50%; top: 8%; bottom: 8%; width: 1px; }
+      #pad::after { top: 50%; left: 8%; right: 8%; height: 1px; }
+      #knob { position: absolute; width: 30%; aspect-ratio: 1; left: 35%; top: 35%; border-radius: 50%; z-index: 1;
+              background: var(--accent); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+              transition: transform .14s ease-out; }
+      #pad.held #knob { transition: none; }
       .bl-sliders { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 12px; }
       .bl-slider { display: flex; flex-direction: column; gap: 8px; font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--ink-dim); }
       .bl-slider span { display: flex; justify-content: space-between; }
@@ -204,14 +213,9 @@
             </div>
 
             <div class="bl-card">
-                <h2>drive — arrow keys or w a s d, while balancing</h2>
+                <h2>drive — joystick, arrow keys or w a s d, while balancing</h2>
                 <div class="bl-drive">
-                    <div class="bl-pad">
-                        <span></span><button class="bl-btn" data-key="up" aria-label="forward">▲</button><span></span>
-                        <button class="bl-btn" data-key="left" aria-label="left">◀</button>
-                        <button class="bl-btn" data-key="down" aria-label="back">▼</button>
-                        <button class="bl-btn" data-key="right" aria-label="right">▶</button>
-                    </div>
+                    <div id="pad" aria-label="joystick"><div id="knob"></div></div>
                     <div class="bl-sliders">
                         <label class="bl-slider"><span>lean <b id="fwdVal"></b></span>
                             <input id="fwdGain" type="range" min="0.1" max="1" step="0.05" value="0.4"></label>
@@ -219,7 +223,7 @@
                             <input id="turnGain" type="range" min="0.02" max="0.5" step="0.02" value="0.12"></label>
                     </div>
                 </div>
-                <p class="bl-hint">it stops driving the moment you let go, close the tab or lose the link. <i>kv</i> below sets the top speed: at 0 it keeps speeding up until it falls.</p>
+                <p class="bl-hint">push the stick a little for a little lean. it stops driving the moment you let go, close the tab or lose the link. <i>kv</i> below sets the top speed: at 0 it keeps speeding up until it falls.</p>
             </div>
 
             <details class="bl-card" open>
@@ -319,7 +323,7 @@ function show(connected) {
   $('tuneView').style.display = connected ? 'flex' : 'none';
   $('chip').textContent = connected ? (device && device.name || 'connected') : 'offline';
   $('chip').classList.toggle('on', connected);
-  if (!connected) { rxChar = null; samples.length = 0; [...held].forEach(k => setHeld(k, false)); }
+  if (!connected) { rxChar = null; samples.length = 0; letGo(); }
 }
 
 async function connect() {
@@ -457,26 +461,60 @@ function draw() {
 }
 
 // ---------- driving ----------
-// The robot forgets a drive command after 0.3 s, so it is repeated while a key
-// is held, and a lost connection or a closed tab stops it by itself.
+// The robot forgets a drive command after 0.3 s, so it is repeated while the
+// stick or a key is held, and a lost connection or a closed tab stops it by itself.
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-const held = new Set();
-let driving = false, driveBusy = false;
+const held = new Set(), stick = { x: 0, y: 0 };   // stick: -1..1, right and forward positive
+const pad = $('pad'), knob = $('knob');
+let padPointer = null, driving = false, driveBusy = false;
 const typing = e => ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && e.target.type !== 'range';
+
+// Keys win over the stick, and push it all the way.
+function wanted() {
+  return held.size ? { x: held.has('right') - held.has('left'), y: held.has('up') - held.has('down') } : stick;
+}
+function showKnob() {
+  const c = wanted(), reach = pad.clientWidth * 0.35;
+  knob.style.transform = c.x || c.y ? `translate(${c.x * reach}px, ${-c.y * reach}px)` : '';
+}
 function setHeld(key, on) {
   on ? held.add(key) : held.delete(key);
-  document.querySelector(`[data-key=${key}]`).classList.toggle('on', on);
+  showKnob();
+}
+function centreStick() {
+  padPointer = null;
+  stick.x = stick.y = 0;
+  pad.classList.remove('held');
+  showKnob();
 }
 function driveTick() {
-  if (!rxChar || driveBusy || (!held.size && !driving)) return;
-  const f = (held.has('up') - held.has('down')) * $('fwdGain').value;
-  const t = (held.has('right') - held.has('left')) * $('turnGain').value;
-  driving = held.size > 0;                       // one last all-zero command after release
+  const c = wanted(), active = c.x !== 0 || c.y !== 0;
+  if (!rxChar || driveBusy || (!active && !driving)) return;
+  driving = active;                              // one last all-zero command after release
   driveBusy = true;                              // never queue commands behind a slow link
-  send(`drive ${f.toFixed(2)} ${t.toFixed(2)}`);
+  send(`drive ${(c.y * $('fwdGain').value).toFixed(2)} ${(c.x * $('turnGain').value).toFixed(2)}`);
   sending = sending.then(() => { driveBusy = false; });
 }
 setInterval(driveTick, 100);
+
+function padMove(e) {
+  const r = pad.getBoundingClientRect(), R = r.width / 2, reach = R * 0.7;
+  let dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+  const d = Math.hypot(dx, dy);
+  if (d > reach) { dx *= reach / d; dy *= reach / d; }
+  const dead = v => Math.abs(v) < 0.1 ? 0 : v;   // a thumb never rests exactly in the middle
+  stick.x = dead(dx / reach);
+  stick.y = dead(-dy / reach);
+  showKnob();
+}
+pad.addEventListener('pointerdown', e => {
+  padPointer = e.pointerId; pad.setPointerCapture(e.pointerId); pad.classList.add('held'); padMove(e); driveTick();
+});
+pad.addEventListener('pointermove', e => { if (e.pointerId === padPointer) padMove(e); });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  pad.addEventListener(type, e => { if (e.pointerId === padPointer) centreStick(); });
+pad.addEventListener('contextmenu', e => e.preventDefault());   // a long press on a phone
+
 addEventListener('keydown', e => {
   if (!rxChar || typing(e)) return;
   if (e.code === 'Space') { e.preventDefault(); send('disarm'); }
@@ -489,12 +527,10 @@ addEventListener('keyup', e => {
   if (e.code === 'Space' && !typing(e)) e.preventDefault();
 });
 addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
-addEventListener('blur', () => [...held].forEach(k => setHeld(k, false)));
-document.querySelectorAll('[data-key]').forEach(b => {
-  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); setHeld(b.dataset.key, true); driveTick(); };
-  b.onpointerup = b.onpointercancel = () => setHeld(b.dataset.key, false);
-  b.oncontextmenu = e => e.preventDefault();     // a long press on a phone
-});
+// Leaving the page (another tab, another app, screen off) lets go of everything.
+const letGo = () => { held.clear(); centreStick(); };
+addEventListener('blur', letGo);
+document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 for (const [slider, out] of [['fwdGain', 'fwdVal'], ['turnGain', 'turnVal']]) {
   const showValue = () => $(out).textContent = Math.round($(slider).value * 100) + '%';
   $(slider).oninput = showValue;

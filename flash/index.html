@@ -307,7 +307,7 @@
                                     <span slot="unsupported" class="text-xs text-ink-dim">this browser can't flash — use chrome or edge on a computer.</span>
                                     <span slot="not-allowed" class="text-xs text-ink-dim">flashing needs https (or localhost).</span>
                                 </esp-web-install-button>
-                                <button type="button" id="elrs-open" class="mt-3 inline-flex items-center gap-3 px-6 py-3 border border-ink-low hover:border-accent text-ink hover:text-accent transition-colors duration-300 text-xs tracking-[0.2em] uppercase">set binding phrase →</button>
+                                <button type="button" id="elrs-open" data-elrs-open class="mt-3 inline-flex items-center gap-3 px-6 py-3 border border-ink-low hover:border-accent text-ink hover:text-accent transition-colors duration-300 text-xs tracking-[0.2em] uppercase">set binding phrase →</button>
                                 <button type="button" id="motor-open" class="mt-3 inline-flex items-center gap-3 px-6 py-3 border border-ink-low hover:border-accent text-ink hover:text-accent transition-colors duration-300 text-xs tracking-[0.2em] uppercase">motor setup →</button>
                             </div>
                             <p class="fl-missing text-xs text-ink-low leading-relaxed">not published yet.</p>
@@ -355,6 +355,40 @@
                     </div>
                 </div>
                 <p class="text-xs text-ink-low leading-relaxed mt-8 max-w-2xl">the imu directions are set for a gy-521 standing behind the display. mounted another way, change two lines in <i>config.h</i> and build it yourself: <a class="underline hover:text-accent" href="/downloads/lun-e-balance/lun-e-balance-firmware.zip" download>firmware source .zip</a>. bluetooth by <a class="underline hover:text-accent" href="https://github.com/h2zero/NimBLE-Arduino" rel="noopener">nimble-arduino</a>, apache-2.0.</p>
+            </section>
+
+            <!-- ============ 01d — EXPERIMENTAL: BALANCE × EXPRESSLRS ============ -->
+            <section id="balance-elrs" class="px-6 md:px-12 py-14 md:py-20 border-t border-line">
+                <div class="text-[10px] tracking-[0.3em] uppercase text-ink-dim mb-4">/ experimental — drive the balancing one from an expresslrs radio</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                    <div class="fl-card border border-line bg-bg-soft p-6 md:p-8 flex flex-col" data-slug="lun-e-balance-elrs" data-state="loading">
+                        <div class="text-[10px] tracking-[0.3em] uppercase text-ink-low mb-2">esp32-c3</div>
+                        <div class="font-display text-2xl text-ink mb-3">Lun-E Balance × ExpressLRS</div>
+                        <p class="text-xs text-ink-dim leading-relaxed mb-6">the balancing robot listens to an expresslrs 3.x radio with its own wi-fi chip and drives from the left stick. it goes on top of lun-e balance and uses the tuning saved there. no bluetooth while it is installed, so no <i>tune + drive</i> page, and the eyes hold still while it balances.</p>
+                        <div class="flex flex-wrap items-center gap-3 text-[10px] tracking-[0.2em] uppercase mb-8">
+                            <span class="text-ink-low border border-line px-2 py-1">a tuned lun-e balance</span>
+                            <span class="fl-ver text-ink-low border border-line px-2 py-1">checking…</span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="fl-go">
+                                <esp-web-install-button manifest="/flash/firmware/lun-e-balance-elrs/manifest.json">
+                                    <button slot="activate" class="inline-flex items-center gap-3 px-6 py-3 border border-accent text-accent hover:bg-accent hover:text-white transition-colors duration-300 text-xs tracking-[0.2em] uppercase">flash balance × elrs →</button>
+                                    <span slot="unsupported" class="text-xs text-ink-dim">this browser can't flash — use chrome or edge on a computer.</span>
+                                    <span slot="not-allowed" class="text-xs text-ink-dim">flashing needs https (or localhost).</span>
+                                </esp-web-install-button>
+                                <button type="button" data-elrs-open class="mt-3 inline-flex items-center gap-3 px-6 py-3 border border-ink-low hover:border-accent text-ink hover:text-accent transition-colors duration-300 text-xs tracking-[0.2em] uppercase">set binding phrase →</button>
+                            </div>
+                            <p class="fl-missing text-xs text-ink-low leading-relaxed">not published yet.</p>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-px bg-line border border-line self-start">
+                        <div class="rc-feature"><span class="k">01</span><b>tune it first</b><p>flash lun-e balance above, set the wheel directions and tune it over bluetooth until it stands well. this build reads those saved values and has no way of its own to set the wheel directions.</p></div>
+                        <div class="rc-feature"><span class="k">02</span><b>flash over it, no erase</b><p>leave <i>erase device</i> unticked: erasing clears the tuning and the wheel directions. wheels in the air; the motors stay off until you arm it.</p></div>
+                        <div class="rc-feature"><span class="k">03</span><b>radio and phrase</b><p>expresslrs 3.x on 2.4 ghz, packet rate 250 hz, switch mode wide, model match off. close the install window, press <i>set binding phrase</i> and type the phrase from your radio. tested with a radiomaster t8l.</p></div>
+                        <div class="rc-feature"><span class="k">04</span><b>arm and drive</b><p>click the button or flip the arm switch (channel 5), hold it upright and still, and it takes over. yaw turns it at once. throttle drives once the stick has been through the middle, which is stop. radio a metre or more away. to go back, flash lun-e balance above, again without erase.</p></div>
+                    </div>
+                </div>
+                <p class="text-xs text-ink-low leading-relaxed mt-8 max-w-2xl">tried on one robot so far. without packets for a third of a second it stops driving and balances where it is. built on <a class="underline hover:text-accent" href="https://github.com/misaelzapata/ChiplessLRS" rel="noopener">chiplesslrs</a> and esp-sdr, gpl-3.0. source of this build: <a class="underline hover:text-accent" href="https://github.com/harshith-cmd/lune-chiplesslrs" rel="noopener">lune-chiplesslrs</a>.</p>
             </section>
 
             <!-- ============ 02 — HOW ============ -->
@@ -520,11 +554,13 @@
         var status = document.getElementById('elrs-status'), send = document.getElementById('elrs-send');
         function say(text) { status.textContent = text; }
 
-        document.getElementById('elrs-open').addEventListener('click', function () {
-          say('serial' in navigator ? '' : "this browser can't talk to the rover — use chrome or edge on a computer.");
-          send.disabled = !('serial' in navigator);
-          dialog.showModal();
-          phrase.focus();
+        document.querySelectorAll('[data-elrs-open]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            say('serial' in navigator ? '' : "this browser can't talk to the rover — use chrome or edge on a computer.");
+            send.disabled = !('serial' in navigator);
+            dialog.showModal();
+            phrase.focus();
+          });
         });
         document.getElementById('elrs-close').addEventListener('click', function () { dialog.close(); });
         dialog.addEventListener('close', function () { phrase.value = ''; });

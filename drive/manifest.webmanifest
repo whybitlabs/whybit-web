@@ -1,8 +1,8 @@
 {
   "id": "/drive/",
-  "name": "Lun-E Drive",
-  "short_name": "Lun-E",
-  "description": "Drive Lun-E RC over Bluetooth. Works offline once installed.",
+  "name": "whybit drive",
+  "short_name": "drive",
+  "description": "Drive any whybit robot over Bluetooth. Works offline once installed.",
   "start_url": "/drive/",
   "scope": "/drive/",
   "display": "standalone",

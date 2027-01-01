@@ -6,8 +6,8 @@
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
 
-    <title>drive lun-e — phone controller · whybit.</title>
-    <meta name="description" content="drive lun-e rc from your phone over bluetooth. a thumb joystick, eye expressions and speed limit — right in the browser, nothing to install." />
+    <title>drive — phone controller for whybit robots · whybit.</title>
+    <meta name="description" content="drive any whybit robot from your phone over bluetooth: lun-e rc and the self-balancing lun-e. one thumb joystick, right in the browser, nothing to install." />
     <meta name="author" content="harshith aradhya · whybit" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://whybit.in/drive/" />
@@ -17,7 +17,7 @@
     <meta name="color-scheme" content="light" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="lun-e drive" />
+    <meta name="apple-mobile-web-app-title" content="whybit drive" />
     <meta name="format-detection" content="telephone=no" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon/favicon.svg" />
@@ -27,8 +27,8 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="whybit." />
-    <meta property="og:title" content="drive lun-e from your phone" />
-    <meta property="og:description" content="a bluetooth joystick for lun-e rc, right in the browser." />
+    <meta property="og:title" content="drive a whybit robot from your phone" />
+    <meta property="og:description" content="one bluetooth joystick for every whybit robot, right in the browser." />
     <meta property="og:url" content="https://whybit.in/drive/" />
     <meta property="og:image" content="/images/lun-e-rc/lun-e-rc-og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -141,6 +141,9 @@
       details.dv-card[open] summary { margin-bottom: 4px; }
       .dv-hint.dv-left { text-align: left; line-height: 1.55; letter-spacing: 0; text-transform: none; font-size: 11px; }
       details.dv-card[open] > :not(summary) + :not(summary) { margin-top: 8px; }
+      .dv-arm .dv-btn { padding: 20px 10px; font-size: 13px; }
+      .dv-a { text-decoration: none; text-align: center; }
+      .dv-status b.go { color: var(--accent); }
       .dv-hint { font-size: 10px; letter-spacing: .15em; text-transform: uppercase; color: var(--ink-low); text-align: center; }
       @media (prefers-reduced-motion: reduce) { .dv-eyes i { animation: none; } }
     </style>
@@ -162,15 +165,16 @@
     <main class="dv-main">
         <!-- ============ CONNECT ============ -->
         <section id="connectView">
-            <div class="dv-kicker">/ drive — lun-e rc over bluetooth</div>
+            <div class="dv-kicker">/ drive — any whybit robot over bluetooth</div>
             <div class="dv-eyes" aria-hidden="true"><i></i><i></i></div>
-            <h1>drive <em>lun-e.</em></h1>
-            <p id="connectMsg">switch the rover on, tap connect and pick “lun-e …” from the list.</p>
-            <button id="btnConnect" class="dv-btn primary">connect to lun-e</button>
+            <h1>drive <em>it.</em></h1>
+            <p id="connectMsg">switch your robot on, tap connect and pick it from the list. the page works out which robot it is.</p>
+            <button id="btnConnect" class="dv-btn primary">connect</button>
             <button id="btnInstall" class="dv-btn" hidden>install app · works offline</button>
             <p id="installHint" class="dv-install-hint" hidden></p>
 
             <div class="dv-notes">
+                <div><b>which robots</b>lun-e rc shows up as “lun-e” or “lun-e 07”. a self-balancing lun-e shows up as “lun-e balance”. same stick for both — the buttons under it change to fit the robot.</div>
                 <div><b>android</b>chrome works out of the box. tap <i>install app</i> (or chrome menu → add to home screen) and it opens like an app — no internet needed after that.</div>
                 <div><b>iphone</b>safari can't talk bluetooth. open this page in the free bluefy browser.</div>
                 <div><b>desktop</b>chrome or edge — drive with w a s d or the arrow keys.</div>
@@ -180,15 +184,16 @@
                 <a href="/lun-e/#drive">firmware + how it works →</a>
                 <a href="/connect/">prefer a real stick? connect →</a>
                 <a href="/flash/">update the firmware →</a>
+                <a href="/balance/">tune a balancing lun-e →</a>
             </div>
         </section>
 
         <!-- ============ DRIVE ============ -->
         <section id="driveView">
             <div class="dv-status">
-                <div>driving<b id="stSource">—</b></div>
-                <div>connect<b id="stConnect">—</b></div>
-                <div>eyes<b id="stMood">—</b></div>
+                <div><span id="stL0">driving</span><b id="stSource">—</b></div>
+                <div><span id="stL1">connect</span><b id="stConnect">—</b></div>
+                <div><span id="stL2">eyes</span><b id="stMood">—</b></div>
             </div>
 
             <div class="dv-pad-wrap">
@@ -197,11 +202,23 @@
                 <div class="dv-tread" title="right track"><i id="trR"></i></div>
             </div>
 
+            <!-- self-balancing lun-e: it only drives while armed and balancing -->
+            <div class="dv-card" data-for="balance" hidden>
+                <div class="dv-row dv-arm">
+                    <button id="btnArm" class="dv-btn">arm</button>
+                    <button id="btnDisarm" class="dv-btn primary">disarm · space</button>
+                </div>
+                <div class="dv-hint dv-left">arm, then hold it upright and still for a moment — it starts by itself, and restarts the same way after a fall. the button on the robot does the same: one press arms or disarms.</div>
+            </div>
+
             <div class="dv-card">
                 <label class="dv-slider"><span>max speed <b id="spdVal">70%</b></span>
                     <input id="speed" type="range" min="10" max="100" step="5" value="70"></label>
                 <label class="dv-slider"><span>steering <b id="steerVal">50%</b></span>
                     <input id="steer" type="range" min="20" max="100" step="5" value="50"></label>
+            </div>
+
+            <div class="dv-card" data-for="rover" hidden>
                 <div class="dv-row dv-lights">
                     <button id="btnLights" class="dv-btn">lights off</button>
                     <label class="dv-slider"><span>headlights <b id="litVal">66%</b></span>
@@ -218,7 +235,7 @@
                 <div class="dv-row"><button id="btnFind" class="dv-btn">find me · number + blink + wiggle</button></div>
             </div>
 
-            <details class="dv-card">
+            <details class="dv-card" data-for="rover" hidden>
                 <summary>setup</summary>
                 <label class="dv-slider"><span>steering trim — drifts? nudge it <b id="trimVal">0</b></span>
                     <input id="trim" type="range" min="-30" max="30" step="1" value="0"></label>
@@ -242,10 +259,19 @@
                     <button id="btnPair" class="dv-btn">pair a connect</button>
                     <button id="btnSleep" class="dv-btn">sleep</button>
                 </div>
-                <div class="dv-row"><button id="btnDisconnect" class="dv-btn">disconnect</button></div>
                 <div class="dv-hint" id="info"></div>
             </details>
-            <div class="dv-hint">keys: w a s d / arrows · l = lights</div>
+
+            <div class="dv-card" data-for="balance" hidden>
+                <div class="dv-row">
+                    <button id="btnBalSleep" class="dv-btn">sleep</button>
+                    <a href="/balance/" class="dv-btn dv-a">tuning →</a>
+                </div>
+                <div class="dv-hint dv-left">this page only drives. gains, trim and the live plot are on the tuning page — disconnect here first, the robot talks to one page at a time.</div>
+            </div>
+
+            <div class="dv-row"><button id="btnDisconnect" class="dv-btn">disconnect</button></div>
+            <div class="dv-hint" id="keysHint">keys: w a s d / arrows</div>
         </section>
     </main>
 </div>
@@ -263,9 +289,16 @@ const LIGHTS_TOGGLE = -1;  // LUNE_LIGHTS_TOGGLE
 const MOOD_NAMES = ['normal', 'happy', 'sad', 'angry', 'sleepy', 'wow'];
 const F_LIGHTS = 1, F_APP = 2, F_CONNECT = 4, F_PAIRING = 8, F_PAIRED = 16;
 
+// The self-balancing Lun-E speaks text lines over the Nordic UART service
+// (same commands as its USB console; source in /downloads/lun-e-balance/).
+const UART    = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const UART_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // page -> robot
+const UART_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // robot -> page
+
 const $ = id => document.getElementById(id);
 let device = null, chDrive = null, chCmd = null, chStatus = null;
 let busy = false, cmdQueue = [], sendTimer = null;
+let product = null, lostMsg = null;   // product: the entry of PRODUCTS that is connected
 const stick = { x: 0, y: 0 }, keys = new Set();
 
 // ---------- connection ----------
@@ -304,62 +337,164 @@ function supported() {
   return true;
 }
 
+// ---------- products ----------
+// One entry per robot this page can drive. The page finds out which one it is
+// talking to from the bluetooth service the robot offers, so a new product is a
+// new entry here plus, if it needs its own buttons, a block marked data-for="<key>".
+//   open(service)  set up after connecting        tick(x, y)  called 20 times a second with
+//   close()        forget everything              the stick: x = shaped steering, y = -100..100
+const PRODUCTS = {
+  rover: {
+    service: SVC, store: 'lune.', speed: 70, steer: 50,
+    status: ['driving', 'connect', 'eyes'],
+    keysHint: 'keys: w a s d / arrows · l = lights',
+    lost: 'disconnected — the rover stopped on its own.',
+    async open(svc) {
+      chDrive = await svc.getCharacteristic(DRIVE);
+      chCmd = await svc.getCharacteristic(CMD);
+      chStatus = await svc.getCharacteristic(STATUS);
+      chStatus.addEventListener('characteristicvaluechanged', e => onStatus(e.target.value));
+      await chStatus.startNotifications();
+      onStatus(await chStatus.readValue());
+      cmdQueue = [];
+    },
+    async tick(x, y) {
+      if (cmdQueue.length) return chCmd.writeValueWithResponse(cmdQueue.shift());
+      return chDrive.writeValueWithoutResponse(new Uint8Array([x & 0xff, y & 0xff, +$('speed').value]));
+    },
+    key(e) { if (e.code === 'KeyL' && !e.repeat) sendCmd(CMD_LIGHTS, LIGHTS_TOGGLE); },
+    close() { chDrive = chCmd = chStatus = null; },
+  },
+
+  balance: {
+    service: UART, store: 'balance.', speed: 40, steer: 25,
+    status: ['state', 'tilt', 'motors'],
+    keysHint: 'keys: w a s d / arrows · space = disarm',
+    lost: 'disconnected. if it is still balancing, the button on the robot stops it; if you put it to sleep, press the button to wake it.',
+    rx: null, lines: [], partial: '', driving: false, sentAt: 0,
+    async open(svc) {
+      const tx = await svc.getCharacteristic(UART_TX);
+      tx.addEventListener('characteristicvaluechanged', e => this.receive(new TextDecoder().decode(e.target.value)));
+      await tx.startNotifications();
+      this.rx = await svc.getCharacteristic(UART_RX);
+      this.partial = ''; this.driving = false;
+      this.lines = ['stream 10'];                 // ten status lines a second
+      $('chip').textContent = (device.name || 'connected').toLowerCase();
+      $('stSource').textContent = $('stConnect').textContent = $('stMood').textContent = '—';
+      setTread($('trL'), 0); setTread($('trR'), 0);
+    },
+    send(line) { this.lines.push(line); if (navigator.vibrate) navigator.vibrate(15); },
+    async write(line) {
+      const bytes = new TextEncoder().encode(line + '\n');
+      for (let i = 0; i < bytes.length; i += 20) await this.rx.writeValueWithResponse(bytes.slice(i, i + 20));
+    },
+    // The robot forgets a drive command after 0.3 s, so it is repeated ten times a
+    // second while the stick is off centre, with one last all-zero command on release.
+    async tick(x, y) {
+      if (this.lines.length) return this.write(this.lines.shift());
+      const now = performance.now();
+      if (now - this.sentAt < 95) return;
+      if (Math.abs(y) < 10) y = 0;                // a thumb never rests exactly in the middle
+      const active = x !== 0 || y !== 0;
+      if (!active && !this.driving) return;
+      this.driving = active; this.sentAt = now;
+      // forward: share of the robot's largest lean. turn: share of motor power, at most half.
+      return this.write(`drive ${(y / 100 * $('speed').value / 100).toFixed(2)} ${(x / 200).toFixed(2)}`);
+    },
+    receive(text) {
+      const got = (this.partial + text).split('\n');
+      this.partial = got.pop();
+      for (const line of got) {
+        if (!line.startsWith('pitch:')) continue;
+        const v = {};
+        for (const part of line.trim().split(',')) { const [k, n] = part.split(':'); v[k] = +n; }
+        if (![v.pitch, v.out, v.mode].every(Number.isFinite)) continue;
+        $('stSource').textContent = ['disarmed', 'hold it upright', 'balancing'][v.mode] ?? '?';
+        $('stSource').classList.toggle('go', v.mode === 2);
+        $('stConnect').textContent = v.pitch.toFixed(1) + '°';
+        $('stMood').textContent = v.out.toFixed(0) + ' %';
+        setTread($('trL'), v.out); setTread($('trR'), v.out);
+      }
+    },
+    key(e) { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.send('disarm'); } },
+    close() { this.rx = null; this.lines = []; $('stSource').classList.remove('go'); },
+  },
+};
+
+function showProduct(key) {
+  const p = PRODUCTS[key];
+  document.querySelectorAll('[data-for]').forEach(el => { el.hidden = el.dataset.for !== key; });
+  p.status.forEach((label, i) => { $('stL' + i).textContent = label; });
+  $('keysHint').textContent = p.keysHint;
+  // each kind of robot remembers its own speed and steering
+  for (const [id, out] of [['speed', 'spdVal'], ['steer', 'steerVal']]) {
+    const v = load(id) || p[id];
+    $(id).value = v; $(out).textContent = $(id).value + '%';
+  }
+}
+
 async function connect() {
   try {
-    $('connectMsg').textContent = 'looking for lun-e…';
+    $('connectMsg').textContent = 'looking for robots…';
     device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [SVC] }, { namePrefix: 'Lun-E' }],
-      optionalServices: [SVC],
+      filters: [{ services: [SVC] }, { namePrefix: 'Lun-E' }, { namePrefix: 'whybit' }],
+      optionalServices: Object.values(PRODUCTS).map(p => p.service),
     });
     device.addEventListener('gattserverdisconnected', onDisconnected);
-    $('connectMsg').textContent = `connecting to ${(device.name || 'lun-e').toLowerCase()}…`;
+    $('connectMsg').textContent = `connecting to ${(device.name || 'your robot').toLowerCase()}…`;
     const server = await device.gatt.connect();
-    const svc = await server.getPrimaryService(SVC);
-    chDrive = await svc.getCharacteristic(DRIVE);
-    chCmd = await svc.getCharacteristic(CMD);
-    chStatus = await svc.getCharacteristic(STATUS);
-    chStatus.addEventListener('characteristicvaluechanged', e => onStatus(e.target.value));
-    await chStatus.startNotifications();
-    onStatus(await chStatus.readValue());
-    busy = false; cmdQueue = [];
+    let found = null;
+    for (const [key, p] of Object.entries(PRODUCTS)) {
+      let svc;
+      try { svc = await server.getPrimaryService(p.service); } catch (_) { continue; }
+      product = p;                                // load()/save() use its settings
+      showProduct(key);
+      await p.open(svc);
+      found = p;
+      break;
+    }
+    if (!found) {
+      lostMsg = 'that one isn’t a robot this page can drive. its firmware may be older than this page — update it from the flasher.';
+      device.gatt.disconnect();
+      return;
+    }
+    busy = false;
     $('connectView').style.display = 'none';
     $('driveView').style.display = 'flex';
     $('chip').classList.add('on');
     sendTimer = setInterval(tick, 50);  // 20 Hz
   } catch (e) {
-    if (e && e.name === 'NotFoundError') { $('connectMsg').textContent = 'no rover picked. is it switched on and close by?'; return; }
+    if (product) { lostMsg = `could not connect: ${(e && e.message) || e}`; try { device.gatt.disconnect(); } catch (_) {} return; }
+    if (e && e.name === 'NotFoundError') { $('connectMsg').textContent = 'no robot picked. is it switched on and close by?'; return; }
     $('connectMsg').innerHTML = `<span class="dv-err">${(e && e.message) || e}</span>`;
   }
 }
 
 function onDisconnected() {
   clearInterval(sendTimer);
-  chDrive = chCmd = chStatus = null;
+  const was = product;
+  if (was) was.close();
+  product = null;
+  keys.clear(); stick.x = stick.y = 0;
   $('chip').textContent = 'offline';
   $('chip').classList.remove('on');
   $('driveView').style.display = 'none';
   $('connectView').style.display = 'flex';
   $('btnConnect').textContent = 'reconnect';
-  $('connectMsg').textContent = renumberedTo
-    ? `saved — it restarted as lun-e ${String(renumberedTo).padStart(2, '0')}. tap reconnect and pick it.`
-    : 'disconnected — the rover stopped on its own.';
-  renumberedTo = 0;
+  $('connectMsg').textContent = lostMsg ? lostMsg
+    : renumberedTo ? `saved — it restarted as lun-e ${String(renumberedTo).padStart(2, '0')}. tap reconnect and pick it.`
+    : was ? was.lost : 'disconnected.';
+  renumberedTo = 0; lostMsg = null;
 }
 
 // ---------- writes (web bluetooth allows one gatt op at a time) ----------
 async function tick() {
-  if (!chDrive || busy) return;
+  if (!product || busy) return;
   busy = true;
   try {
-    if (cmdQueue.length) {
-      await chCmd.writeValueWithResponse(cmdQueue.shift());
-    } else {
-      if (document.hidden) { stick.x = 0; stick.y = 0; }
-      const k = keyStick();
-      const x = shapeSteer(k ? k.x : stick.x), y = k ? k.y : stick.y;
-      const buf = new Uint8Array([x & 0xff, y & 0xff, +$('speed').value]);
-      await chDrive.writeValueWithoutResponse(buf);
-    }
+    if (document.hidden) { stick.x = 0; stick.y = 0; }
+    const k = keyStick();
+    await product.tick(shapeSteer(k ? k.x : stick.x), k ? k.y : stick.y);
   } catch (e) { console.warn(e); }
   busy = false;
 }
@@ -433,12 +568,19 @@ pad.addEventListener('pointerup', release);
 pad.addEventListener('pointercancel', release);
 
 const KEYMAP = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+const typing = e => e.target.tagName === 'INPUT' && e.target.type !== 'range';
 addEventListener('keydown', e => {
-  if (!chDrive) return;
+  if (!product || typing(e)) return;
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
-  else if (e.code === 'KeyL' && !e.repeat) sendCmd(CMD_LIGHTS, LIGHTS_TOGGLE);
+  else if (product.key) product.key(e);
 });
-addEventListener('keyup', e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
+addEventListener('keyup', e => {
+  if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]);
+  if (e.code === 'Space' && product && !typing(e)) e.preventDefault();
+});
+// A tapped button keeps keyboard focus, and space would press it again (re-arming
+// right after a disarm). Let go of it.
+addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
 addEventListener('blur', () => keys.clear());
 // ---------- steering feel ----------
 // The stick's left/right goes through a soft curve: small moves turn gently, the last
@@ -499,20 +641,25 @@ $('btnNum').onclick = () => {
 $('btnLights').onclick = () => sendCmd(CMD_LIGHTS, LIGHTS_TOGGLE);
 // dragging the slider also switches the lights on at that brightness.
 $('lights').oninput = e => { $('litVal').textContent = e.target.value + '%'; sendCmd(CMD_LIGHTS, +e.target.value); };
-let sleepArm = 0;
-$('btnSleep').onclick = () => {
-  if (Date.now() - sleepArm < 2500) { sendCmd(CMD_SLEEP); $('btnSleep').textContent = 'sleep'; return; }
-  sleepArm = Date.now();
-  $('btnSleep').textContent = 'tap again';
-  setTimeout(() => { $('btnSleep').textContent = 'sleep'; }, 2500);
-};
+// sleep needs a second tap, so a stray thumb doesn't switch the robot off.
+function tapTwice(btn, go) {
+  let armed = 0;
+  btn.onclick = () => {
+    if (Date.now() - armed < 2500) { armed = 0; btn.textContent = 'sleep'; go(); return; }
+    armed = Date.now();
+    btn.textContent = 'tap again';
+    setTimeout(() => { btn.textContent = 'sleep'; }, 2500);
+  };
+}
+tapTwice($('btnSleep'), () => sendCmd(CMD_SLEEP));
 
-function save(k, v) { try { localStorage.setItem('lune.' + k, v); } catch (_) {} }
-function load(k) { try { return localStorage.getItem('lune.' + k); } catch (_) { return null; } }
-const sp = load('speed');
-if (sp) { $('speed').value = sp; $('spdVal').textContent = sp + '%'; }
-const st = load('steer');
-if (st) { $('steer').value = st; $('steerVal').textContent = st + '%'; }
+// ---------- self-balancing lun-e ----------
+$('btnArm').onclick = () => PRODUCTS.balance.send('arm');
+$('btnDisarm').onclick = () => PRODUCTS.balance.send('disarm');
+tapTwice($('btnBalSleep'), () => PRODUCTS.balance.send('sleep'));
+
+function save(k, v) { try { localStorage.setItem((product ? product.store : 'lune.') + k, v); } catch (_) {} }
+function load(k) { try { return localStorage.getItem((product ? product.store : 'lune.') + k); } catch (_) { return null; } }
 
 supported();
 
@@ -539,7 +686,7 @@ $('btnInstall').onclick = async () => {
 addEventListener('appinstalled', () => {
   $('btnInstall').hidden = true;
   $('installHint').hidden = false;
-  $('installHint').textContent = 'installed — open lun-e from your home screen, even with no internet.';
+  $('installHint').textContent = 'installed — open drive from your home screen, even with no internet.';
 });
 if (standalone) {
   $('installHint').hidden = false;

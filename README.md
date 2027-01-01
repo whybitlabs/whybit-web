@@ -28,7 +28,7 @@ lun-e/pcb/          →  whybit.in/lun-e/pcb  (the board: specs, bom, pinout, bo
 lun-e/evolution/    →  whybit.in/lun-e/evolution  (every version, v1 → now)
 connect/            →  whybit.in/connect   (connect — the controller for lun-e)
 flash/              →  whybit.in/flash     (web flasher; one folder per firmware in flash/firmware/)
-drive/              →  whybit.in/drive     (phone controller for lun-e rc over bluetooth)
+drive/              →  whybit.in/drive     (phone controller for every whybit robot over bluetooth; one entry per product in PRODUCTS)
 balance/            →  whybit.in/balance   (tune + drive the experimental two-wheeled lun-e balance firmware)
 preorder/           →  whybit.in/preorder  (pre-order: lun-e rc, + connect add-on)
 about/index.html    →  whybit.in/about

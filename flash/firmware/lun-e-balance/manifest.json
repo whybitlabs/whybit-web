@@ -1,6 +1,6 @@
 {
   "name": "Lun-E Balance (experimental)",
-  "version": "2027.01.01-1808",
+  "version": "2027.01.01-1811",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
